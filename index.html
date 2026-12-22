@@ -151,7 +151,7 @@ function publicView(){
   const old = app.querySelector(".carousel"), keep = old && old.dataset.view === S.round+"|"+me ? old.scrollLeft : null;
   const who = big ? "" : `<select id="me" class="who" aria-label="Mein Name"><option value="">Wähle deinen Namen</option>${S.players.map(p => `<option${p===me ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>
   <p class="pause">${me && mine<0 ? "Du hast in dieser Runde Pause ☕ " : ""}${n>1 ? "Wische für die anderen Felder" : ""}</p>`;
-  app.innerHTML = `<h1>🎄 Runde ${S.round+1} von ${S.schedule.length}</h1>
+  app.innerHTML = `<h1>🎄 Runde ${S.round+1}</h1>
   ${tabs}${who}<div class="${big ? "grid" : "carousel"}" data-view="${esc(S.round+"|"+me)}" style="--cols:${n<=4?n:Math.ceil(n/2)}">${ms.map((m,i) => {
     const s = S.results[S.round]?.[`${S.round}-${i}`];
     return `<section class="card"><h2>Feld ${m.field}</h2><div class="a">${names(m.teamA)}</div><div class="vs">${s ? s[0]+" : "+s[1] : "gegen"}</div><div class="b">${names(m.teamB)}</div></section>`;
@@ -175,7 +175,7 @@ function adminView(){
     <p class="pause">${S.players.length} Spieler. Zum Löschen antippen.</p><div class="row">${S.players.map((p,i) => `<button data-del="${i}">${esc(p)} ✕</button>`).join("")}</div>`;
   if (tab==="plan") {
     body = `<div class="row">${[["fields","Felder"],["team_size","Pro Team"],["rounds","Runden"]].map(([k,l]) => `<label>${l} <input id="${k}" type="number" min="1" max="50" value="${S.config[k]}" style="width:5em"></label>`).join("")}${btn("make","Spielplan erzeugen")}</div>`;
-    if (S.schedule.length) body += `<div class="row">${btn("prev","Vorige Runde")}<h2>Runde ${S.round+1} von ${S.schedule.length}</h2>${btn("next","Nächste Runde")}</div><div class="grid">${S.schedule[S.round].map((m,i) => {
+    if (S.schedule.length) body += `<div class="row">${btn("prev","Vorige Runde")}<h2>Runde ${S.round+1}</h2>${btn("next","Nächste Runde")}</div><div class="grid">${S.schedule[S.round].map((m,i) => {
       const s = S.results[S.round]?.[`${S.round}-${i}`] || ["",""];
       const team = side => m[side].map((p,j) => `<select data-swap="${i},${side},${j}" aria-label="Spieler tauschen"><option>${esc(p)}</option>${pausing().map(x => `<option>${esc(x)}</option>`).join("")}</select>`).join("");
       const score = side => `<input class="score" type="number" min="0" max="999" inputmode="numeric" data-score="${i},${side}" value="${s[side]}" aria-label="Punkte Feld ${m.field}">`;

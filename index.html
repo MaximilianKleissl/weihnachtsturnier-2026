@@ -35,6 +35,10 @@ th{cursor:pointer;color:var(--gold)}
 .beamer h1{font-size:8vh;margin:0}
 .beamer .grid{flex:1;min-height:0;grid-template-columns:repeat(var(--cols),1fr);grid-auto-rows:1fr;line-height:1.2}
 .beamer .card{overflow:hidden}
+.carousel{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 7%;scrollbar-width:none}
+.carousel .card{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;font-size:1.25rem}
+.me{background:var(--gold);color:var(--night);border-radius:8px;font-weight:800}
+.who{display:block;margin:auto;max-width:100%}
 </style>
 </head>
 <body>
@@ -134,13 +138,20 @@ function publicView(){
   app.className = big ? "beamer" : "";
   if (!S.schedule.length) return app.innerHTML = `<h1>Gleich geht’s los 🎄</h1><p class="pause" id="status">${esc(status)}</p>`;
   const ms = S.schedule[S.round], n = ms.length;
-  const names = t => t.map(p => `<div>${esc(p)}</div>`).join("");
+  let me = ""; if (!big) try { me = localStorage.getItem(KEY+":me") || ""; } catch {}
+  const names = t => t.map(p => `<div${p===me ? ' class="me"' : ""}>${esc(p)}</div>`).join("");
+  const mine = ms.findIndex(m => [...m.teamA,...m.teamB].includes(me));
+  const old = app.querySelector(".carousel"), keep = old && old.dataset.view === S.round+"|"+me ? old.scrollLeft : null;
+  const who = big ? "" : `<select id="me" class="who" aria-label="Mein Name"><option value="">Wähle deinen Namen</option>${S.players.map(p => `<option${p===me ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>
+  <p class="pause">${me && mine<0 ? "Du hast in dieser Runde Pause ☕ " : ""}${n>1 ? "Wische für die anderen Felder" : ""}</p>`;
   app.innerHTML = `<h1>🎄 Runde ${S.round+1} von ${S.schedule.length}</h1>
-  <div class="grid" style="--cols:${n<=4?n:Math.ceil(n/2)}">${ms.map((m,i) => {
+  ${who}<div class="${big ? "grid" : "carousel"}" data-view="${esc(S.round+"|"+me)}" style="--cols:${n<=4?n:Math.ceil(n/2)}">${ms.map((m,i) => {
     const s = S.results[S.round]?.[`${S.round}-${i}`];
     return `<section class="card"><h2>Feld ${m.field}</h2><div class="a">${names(m.teamA)}</div><div class="vs">${s ? s[0]+" : "+s[1] : "gegen"}</div><div class="b">${names(m.teamB)}</div></section>`;
   }).join("")}</div><p class="pause">Pause: ${esc(pausing().join(", ") || "niemand")}</p>`;
-  if (big) fit();
+  if (big) return fit();
+  const car = app.querySelector(".carousel"), card = car.children[Math.max(mine,0)];
+  car.scrollLeft = keep ?? card.offsetLeft - (car.clientWidth - card.clientWidth)/2;
 }
 function fit(){
   const cards = [...app.querySelectorAll(".card")];
@@ -216,6 +227,10 @@ app.addEventListener("input", e => {
   save();
 });
 app.addEventListener("change", async e => {
+  if (e.target.id==="me") {
+    try { localStorage.setItem(KEY+":me", e.target.value); } catch {}
+    render();
+  }
   if (e.target.dataset.swap) {
     const [m,side,j] = e.target.dataset.swap.split(",");
     S.schedule[S.round][m][side][j] = e.target.value; save(); render();

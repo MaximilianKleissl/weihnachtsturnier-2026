@@ -46,8 +46,8 @@ th{cursor:pointer;color:var(--gold)}
 <script>
 // ===== Hier anpassen =====
 const CONFIG = {
-  cloud: "",              // Cloudinary "Cloud name" (leer = ohne Cloud)
-  preset: "",             // Name des UNSIGNED Upload-Presets
+  cloud: "y0xhtrnf",              // Cloudinary "Cloud name" (leer = ohne Cloud)
+  preset: "weihnachtsturnier-2026",             // Name des UNSIGNED Upload-Presets
   tag: "turnier2026",     // pro Turnier ein neuer Tag
   password: "gluehwein"   // nur ein Pseudo-Schutz, im Quelltext sichtbar
 };
@@ -84,14 +84,16 @@ async function publish(){
   } catch (e) { say("Veröffentlichen fehlgeschlagen: " + e.message); }
 }
 async function pull(force){
-  if (!CONFIG.cloud) return;
+  if (!CONFIG.cloud) return say("Fehler: In index.html ist kein Cloud name eingetragen.");
   try {
     const base = `https://res.cloudinary.com/${CONFIG.cloud}/raw`;
-    const list = await (await fetch(`${base}/list/${CONFIG.tag}.json?t=${Date.now()}`, {cache:"no-store"})).json();
+    const res = await fetch(`${base}/list/${CONFIG.tag}.json?t=${Date.now()}`, {cache:"no-store"});
+    if (!res.ok) throw new Error(`Dateiliste nicht lesbar (${res.status})`);
+    const list = await res.json();
     const n = list.resources.sort((a,b) => b.version - a.version)[0];
     const data = await (await fetch(`${base}/upload/v${n.version}/${n.public_id}`)).json();
     if (force || data.ts > S.ts) { S = data; if (force) localStorage.setItem(KEY, JSON.stringify(S)); render(); }
-  } catch { say("Noch keine Daten aus der Cloud."); }
+  } catch (e) { say("Noch keine Daten aus der Cloud: " + e.message); }
 }
 
 // ===== Turniersystem (wie im Python-Programm) =====

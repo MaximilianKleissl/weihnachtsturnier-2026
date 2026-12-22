@@ -46,8 +46,8 @@ th{cursor:pointer;color:var(--gold)}
 <script>
 // ===== Hier anpassen =====
 const CONFIG = {
-  cloud: "y0xhtrnf",              // Cloudinary "Cloud name" (leer = ohne Cloud)
-  preset: "weihnachtsturnier-2026",             // Name des UNSIGNED Upload-Presets
+  cloud: "",              // Cloudinary "Cloud name" (leer = ohne Cloud)
+  preset: "",             // Name des UNSIGNED Upload-Presets
   tag: "turnier2026",     // pro Turnier ein neuer Tag
   password: "gluehwein"   // nur ein Pseudo-Schutz, im Quelltext sichtbar
 };
@@ -55,7 +55,7 @@ const CONFIG = {
 const app = document.getElementById("app");
 const KEY = "turnier:" + CONFIG.tag;
 const empty = () => ({players:[], schedule:[], results:{}, config:{fields:3,team_size:6,rounds:6}, round:0, ts:0});
-let S = empty(), tab = "plan", sortCol = 0, status = "", timer;
+let S = empty(), tab = "plan", mtab = "felder", sortCol = 0, status = "", timer;
 const readLocal = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 S = readLocal() || S;
 const authed = () => { try { return localStorage.getItem(KEY+":pw") === CONFIG.password; } catch { return false; } };
@@ -137,6 +137,11 @@ function publicView(){
   const big = route()==="beamer";
   app.className = big ? "beamer" : "";
   if (!S.schedule.length) return app.innerHTML = `<h1>Gleich geht’s los 🎄</h1><p class="pause" id="status">${esc(status)}</p>`;
+  const tabs = big ? "" : `<nav>${[["felder","Felder"],["tabelle","Tabelle"]].map(([k,l]) => `<button data-mtab="${k}" class="${mtab===k?"main":""}">${l}</button>`).join("")}</nav>`;
+  if (!big && mtab==="tabelle") {
+    let own = ""; try { own = localStorage.getItem(KEY+":me") || ""; } catch {}
+    return app.innerHTML = `<h1>🏆 Tabelle</h1>${tabs}<div class="scroll"><table><tr><th>#</th><th>Spieler</th><th>Siege</th><th>Niederl.</th><th>Diff.</th></tr>${ranking().map(([platz,p,,,w,l,plus,minus]) => `<tr${p===own ? ' class="me"' : ""}><td>${platz}</td><td>${esc(p)}</td><td>${w}</td><td>${l}</td><td>${plus>minus?"+":""}${plus-minus}</td></tr>`).join("")}</table></div>`;
+  }
   const ms = S.schedule[S.round], n = ms.length;
   let me = ""; if (!big) try { me = localStorage.getItem(KEY+":me") || ""; } catch {}
   const names = t => t.map(p => `<div${p===me ? ' class="me"' : ""}>${esc(p)}</div>`).join("");
@@ -145,7 +150,7 @@ function publicView(){
   const who = big ? "" : `<select id="me" class="who" aria-label="Mein Name"><option value="">Wähle deinen Namen</option>${S.players.map(p => `<option${p===me ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>
   <p class="pause">${me && mine<0 ? "Du hast in dieser Runde Pause ☕ " : ""}${n>1 ? "Wische für die anderen Felder" : ""}</p>`;
   app.innerHTML = `<h1>🎄 Runde ${S.round+1} von ${S.schedule.length}</h1>
-  ${who}<div class="${big ? "grid" : "carousel"}" data-view="${esc(S.round+"|"+me)}" style="--cols:${n<=4?n:Math.ceil(n/2)}">${ms.map((m,i) => {
+  ${tabs}${who}<div class="${big ? "grid" : "carousel"}" data-view="${esc(S.round+"|"+me)}" style="--cols:${n<=4?n:Math.ceil(n/2)}">${ms.map((m,i) => {
     const s = S.results[S.round]?.[`${S.round}-${i}`];
     return `<section class="card"><h2>Feld ${m.field}</h2><div class="a">${names(m.teamA)}</div><div class="vs">${s ? s[0]+" : "+s[1] : "gegen"}</div><div class="b">${names(m.teamB)}</div></section>`;
   }).join("")}</div><p class="pause">Pause: ${esc(pausing().join(", ") || "niemand")}</p>`;
@@ -213,6 +218,7 @@ const actions = {
 app.addEventListener("click", e => {
   const d = e.target.dataset;
   if (d.act) actions[d.act]();
+  if (d.mtab) { mtab = d.mtab; render(); }
   if (d.tab) { tab = d.tab; render(); }
   if (d.sort && tab==="rang") { sortCol = +d.sort; render(); }
   if (d.del && confirm(S.players[d.del]+" löschen?")) { S.players.splice(d.del,1); save(); render(); }
@@ -260,6 +266,8 @@ document.fonts?.ready.then(() => { if (route()==="beamer") render(); });
 render();
 if (route()!=="admin") pull();
 setInterval(() => { if (route()!=="admin") pull(); }, 30000);
+// Handys pausieren Timer im Hintergrund: beim Zurückkehren sofort neu laden
+document.addEventListener("visibilitychange", () => { if (!document.hidden && route()!=="admin") pull(); });
 </script>
 </body>
 </html>
